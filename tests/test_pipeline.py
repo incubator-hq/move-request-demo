@@ -155,3 +155,34 @@ def test_possible_duplicate_detected_across_two_messages(conn):
 
     assert result["results"][0]["outcome"] == "review"
     assert result["results"][0]["codes"] == ["possible_duplicate"]
+
+
+def test_a_message_with_no_moves_creates_nothing_but_is_logged(conn):
+    def extract_no_moves(text, received_at, previous_error=None):
+        return ExtractedMessage(intent="other", summary_en="Asking about a car, no move requested.", moves=[])
+
+    result = process(conn, make_message(), always_a_request, extract_no_moves)
+
+    assert result["status"] == "processed"
+    assert result["results"] == []
+    assert conn.execute("SELECT * FROM orders").fetchall() == []
+    assert conn.execute("SELECT * FROM reviews").fetchall() == []
+
+    details = [row[0] for row in conn.execute("SELECT detail FROM log WHERE step = 'decide'").fetchall()]
+    assert details == ["no moves found in the message, nothing created"]
+
+
+def test_approving_a_review_is_written_to_the_log(conn):
+    def extract_missing_date(text, received_at, previous_error=None):
+        return ExtractedMessage(
+            intent="new_request",
+            summary_en="Move a car, no date given.",
+            moves=[Move(vehicle_id="4821 KLM", pickup="Getafe", delivery="Valencia", move_date=None)],
+        )
+
+    process(conn, make_message(), always_a_request, extract_missing_date)
+    review_id = store.list_reviews(conn, status="open")[0]["id"]
+    store.approve_review(conn, review_id, "4821 KLM", "Getafe", "Valencia", "2027-01-07", "Marta")
+
+    details = [row[0] for row in conn.execute("SELECT detail FROM log WHERE step = 'review'").fetchall()]
+    assert details == [f"a person approved review {review_id}, order created: 1"]

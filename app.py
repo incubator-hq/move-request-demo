@@ -101,6 +101,14 @@ def render_result(message: dict, result: dict) -> None:
         return
 
     st.write(f"**Summary:** {result['summary_en']}")
+
+    if not result["results"]:
+        st.info(
+            "No vehicle moves could be read from this message, so nothing was created. "
+            "The message and this outcome are in the Log."
+        )
+        return
+
     for item in result["results"]:
         move = item["move"]
         with st.container(border=True):
@@ -223,6 +231,16 @@ def main():
             with st.container(border=True):
                 st.write(f"Message `{review['message_id']}`, reasons: {', '.join(review['reason_codes'])}")
 
+                original = store.get_message(conn, review["message_id"])
+                if original:
+                    st.text_area(
+                        "Original message",
+                        value=original["text"],
+                        height=80,
+                        disabled=True,
+                        key=f"orig_{review['id']}",
+                    )
+
                 existing_order = store.get_latest_order_for_vehicle(conn, review["vehicle_id"]) if review["vehicle_id"] else None
                 if existing_order:
                     st.caption(
@@ -260,7 +278,7 @@ def main():
                         candidate = None
 
                     if candidate is not None:
-                        received_at = datetime.fromisoformat(store.get_message_received_at(conn, review["message_id"]))
+                        received_at = datetime.fromisoformat(original["received_at"])
                         existing_vehicle_ids = store.get_existing_vehicle_ids(conn)
                         codes = check_move(candidate, received_at, existing_vehicle_ids)
                         if codes:

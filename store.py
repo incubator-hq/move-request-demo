@@ -66,9 +66,12 @@ def message_already_processed(conn: sqlite3.Connection, message_id: str) -> bool
     return row is not None
 
 
-def get_message_received_at(conn: sqlite3.Connection, message_id: str) -> str:
-    row = conn.execute("SELECT received_at FROM messages WHERE id = ?", (message_id,)).fetchone()
-    return row[0] if row else None
+def get_message(conn: sqlite3.Connection, message_id: str) -> dict:
+    columns = ["id", "received_at", "channel", "sender", "text"]
+    row = conn.execute(
+        f"SELECT {', '.join(columns)} FROM messages WHERE id = ?", (message_id,)
+    ).fetchone()
+    return dict(zip(columns, row)) if row else None
 
 
 def save_message(conn: sqlite3.Connection, message: dict) -> None:
@@ -201,9 +204,18 @@ def approve_review(
     )
     conn.execute("UPDATE reviews SET status = 'approved' WHERE id = ?", (review_id,))
     conn.commit()
+    log_step(
+        conn,
+        message_id,
+        "review",
+        f"a person approved review {review_id}, order created: {cursor.lastrowid}",
+    )
     return cursor.lastrowid
 
 
 def reject_review(conn: sqlite3.Connection, review_id: int) -> None:
+    row = conn.execute("SELECT message_id FROM reviews WHERE id = ?", (review_id,)).fetchone()
+    message_id = row[0]
     conn.execute("UPDATE reviews SET status = 'rejected' WHERE id = ?", (review_id,))
     conn.commit()
+    log_step(conn, message_id, "review", f"a person rejected review {review_id}")

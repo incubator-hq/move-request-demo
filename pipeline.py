@@ -66,6 +66,10 @@ def process(conn: sqlite3.Connection, message: dict, filter_fn, extract_fn) -> d
 
     store.log_step(conn, message_id, "extract", f"intent={extracted.intent}, moves={len(extracted.moves)}")
 
+    if not extracted.moves:
+        store.log_step(conn, message_id, "decide", "no moves found in the message, nothing created")
+        return {"status": "processed", "summary_en": extracted.summary_en, "results": []}
+
     existing_vehicle_ids = store.get_existing_vehicle_ids(conn)
     codes_per_move = check_message(extracted.intent, extracted.moves, received_at, existing_vehicle_ids)
 

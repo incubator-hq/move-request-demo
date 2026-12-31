@@ -34,8 +34,17 @@ TRANSIENT_ERROR_ATTEMPTS = 2
 TRANSIENT_ERROR_DELAY_SECONDS = 2
 RATE_LIMIT_DELAY_SECONDS = 10
 
+API_KEY = os.environ.get("GEMINI_API_KEY")
+if not API_KEY:
+    raise SystemExit(
+        "GEMINI_API_KEY is not set.\n"
+        "Create a file named .env next to this one, containing:\n"
+        "    GEMINI_API_KEY=your-key-here\n"
+        "Get a free key from Google AI Studio: https://aistudio.google.com/apikey"
+    )
+
 _client = genai.Client(
-    api_key=os.environ["GEMINI_API_KEY"],
+    api_key=API_KEY,
     http_options=types.HttpOptions(timeout=TIMEOUT_MS),
 )
 
