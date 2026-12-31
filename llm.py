@@ -39,6 +39,18 @@ _client = genai.Client(
     http_options=types.HttpOptions(timeout=TIMEOUT_MS),
 )
 
+_usage_totals = {"prompt_tokens": 0, "output_tokens": 0, "total_tokens": 0}
+
+
+def get_usage_totals() -> dict:
+    """Running token totals across every real call made so far this process.
+
+    app.py snapshots this before and after each pipeline.process() call to
+    work out how many tokens that one message used, without pipeline.py
+    needing to know anything about tokens or about llm.py at all.
+    """
+    return dict(_usage_totals)
+
 
 class _FilterResult(BaseModel):
     is_move_request: bool
@@ -75,6 +87,12 @@ def _call_model(model: str, prompt: str, schema: type[BaseModel]) -> BaseModel:
 
     if response is None:
         raise ModelUnavailableError(str(last_transient_error)) from last_transient_error
+
+    usage = getattr(response, "usage_metadata", None)
+    if usage is not None:
+        _usage_totals["prompt_tokens"] += getattr(usage, "prompt_token_count", None) or 0
+        _usage_totals["output_tokens"] += getattr(usage, "candidates_token_count", None) or 0
+        _usage_totals["total_tokens"] += getattr(usage, "total_token_count", None) or 0
 
     try:
         return schema.model_validate_json(response.text)

@@ -123,3 +123,66 @@ def log_step(conn: sqlite3.Connection, message_id: str, step: str, detail: str =
         (message_id, step, detail, datetime.now().isoformat()),
     )
     conn.commit()
+
+
+def list_orders(conn: sqlite3.Connection) -> list[dict]:
+    rows = conn.execute(
+        "SELECT id, message_id, vehicle_id, pickup, delivery, move_date, contact, created_at "
+        "FROM orders ORDER BY id DESC"
+    ).fetchall()
+    columns = ["id", "message_id", "vehicle_id", "pickup", "delivery", "move_date", "contact", "created_at"]
+    return [dict(zip(columns, row)) for row in rows]
+
+
+def list_reviews(conn: sqlite3.Connection, status: str = None) -> list[dict]:
+    columns = [
+        "id", "message_id", "vehicle_id", "pickup", "delivery",
+        "move_date", "date_text", "contact", "reason_codes", "status", "created_at",
+    ]
+    query = f"SELECT {', '.join(columns)} FROM reviews"
+    params = ()
+    if status:
+        query += " WHERE status = ?"
+        params = (status,)
+    query += " ORDER BY id DESC"
+    rows = conn.execute(query, params).fetchall()
+    results = []
+    for row in rows:
+        entry = dict(zip(columns, row))
+        entry["reason_codes"] = json.loads(entry["reason_codes"])
+        results.append(entry)
+    return results
+
+
+def list_log(conn: sqlite3.Connection) -> list[dict]:
+    rows = conn.execute(
+        "SELECT id, message_id, step, detail, created_at FROM log ORDER BY id DESC"
+    ).fetchall()
+    columns = ["id", "message_id", "step", "detail", "created_at"]
+    return [dict(zip(columns, row)) for row in rows]
+
+
+def approve_review(
+    conn: sqlite3.Connection,
+    review_id: int,
+    vehicle_id: str,
+    pickup: str,
+    delivery: str,
+    move_date: str,
+    contact: str,
+) -> int:
+    row = conn.execute("SELECT message_id FROM reviews WHERE id = ?", (review_id,)).fetchone()
+    message_id = row[0]
+    cursor = conn.execute(
+        "INSERT INTO orders (message_id, vehicle_id, pickup, delivery, move_date, contact, created_at) "
+        "VALUES (?, ?, ?, ?, ?, ?, ?)",
+        (message_id, vehicle_id, pickup, delivery, move_date, contact, datetime.now().isoformat()),
+    )
+    conn.execute("UPDATE reviews SET status = 'approved' WHERE id = ?", (review_id,))
+    conn.commit()
+    return cursor.lastrowid
+
+
+def reject_review(conn: sqlite3.Connection, review_id: int) -> None:
+    conn.execute("UPDATE reviews SET status = 'rejected' WHERE id = ?", (review_id,))
+    conn.commit()
