@@ -1,0 +1,8 @@
+[
+  {"id": "getafe", "name": "Getafe", "aliases": ["Getafe branch", "sede de Getafe"]},
+  {"id": "alcobendas", "name": "Alcobendas", "aliases": ["Alcobendas branch", "sede de Alcobendas"]},
+  {"id": "valencia", "name": "Valencia", "aliases": ["Valencia branch", "sede de Valencia"]},
+  {"id": "sevilla", "name": "Sevilla", "aliases": ["Seville", "Sevilla branch", "sede de Sevilla"]},
+  {"id": "zaragoza", "name": "Zaragoza", "aliases": ["Saragossa", "Zaragoza branch", "sede de Zaragoza"]},
+  {"id": "bilbao", "name": "Bilbao", "aliases": ["Bilbao branch", "sede de Bilbao"]}
+]
