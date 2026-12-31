@@ -210,12 +210,27 @@ def main():
         for review in reviews:
             with st.container(border=True):
                 st.write(f"Message `{review['message_id']}`, reasons: {', '.join(review['reason_codes'])}")
+
+                existing_order = store.get_latest_order_for_vehicle(conn, review["vehicle_id"]) if review["vehicle_id"] else None
+                if existing_order:
+                    st.caption(
+                        "Pickup, delivery, and contact below are pre-filled from this vehicle's existing order. "
+                        "The message did not repeat them, so check them before approving."
+                    )
+
+                def prefilled(field):
+                    if review[field]:
+                        return review[field]
+                    if existing_order:
+                        return existing_order.get(field) or ""
+                    return ""
+
                 cols = st.columns(5)
-                vehicle_id = cols[0].text_input("Vehicle id", value=review["vehicle_id"] or "", key=f"v_{review['id']}")
-                pickup = cols[1].text_input("Pickup", value=review["pickup"] or "", key=f"p_{review['id']}")
-                delivery = cols[2].text_input("Delivery", value=review["delivery"] or "", key=f"d_{review['id']}")
-                move_date = cols[3].text_input("Date (ISO)", value=review["move_date"] or "", key=f"m_{review['id']}")
-                contact = cols[4].text_input("Contact", value=review["contact"] or "", key=f"c_{review['id']}")
+                vehicle_id = cols[0].text_input("Vehicle id", value=prefilled("vehicle_id"), key=f"v_{review['id']}")
+                pickup = cols[1].text_input("Pickup", value=prefilled("pickup"), key=f"p_{review['id']}")
+                delivery = cols[2].text_input("Delivery", value=prefilled("delivery"), key=f"d_{review['id']}")
+                move_date = cols[3].text_input("Date (ISO)", value=prefilled("move_date"), key=f"m_{review['id']}")
+                contact = cols[4].text_input("Contact", value=prefilled("contact"), key=f"c_{review['id']}")
 
                 approve_col, reject_col = st.columns(2)
                 if approve_col.button("Fix and approve", key=f"approve_{review['id']}"):

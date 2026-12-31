@@ -147,6 +147,14 @@ def list_orders(conn: sqlite3.Connection) -> list[dict]:
     return [dict(zip(columns, row)) for row in rows]
 
 
+def get_latest_order_for_vehicle(conn: sqlite3.Connection, vehicle_id: str) -> dict:
+    target = normalize_vehicle_id(vehicle_id)
+    for order in list_orders(conn):
+        if order["vehicle_id"] and normalize_vehicle_id(order["vehicle_id"]) == target:
+            return order
+    return None
+
+
 def list_reviews(conn: sqlite3.Connection, status: str = None) -> list[dict]:
     columns = [
         "id", "message_id", "vehicle_id", "pickup", "delivery",
