@@ -131,6 +131,8 @@ def main():
             st.session_state.pop("last_result", None)
             st.session_state.pop("tokens_by_message", None)
             st.rerun()
+        st.divider()
+        st.caption("Reminder: process m01 before trying m13, which is a correction to the order from m01.")
 
     left, right = st.columns(2)
 
@@ -152,18 +154,8 @@ def main():
 
         process_clicked = st.button("Process", type="primary")
 
-        st.divider()
-        load_demo_clicked = st.button("Load demo data (processes m01)")
-        st.caption("Needed before trying m13, which is a correction to the order from m01.")
-
     with right:
         st.subheader("Result")
-
-        if load_demo_clicked:
-            m01 = next(m for m in test_messages if m["id"] == "m01")
-            result = run_message(conn, m01, simulate_failure=False)
-            st.session_state["last_message"] = m01
-            st.session_state["last_result"] = result
 
         if process_clicked:
             if chosen is not None:
