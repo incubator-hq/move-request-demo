@@ -122,6 +122,16 @@ def main():
     conn = get_connection()
     test_messages = load_test_messages()
 
+    with st.sidebar:
+        st.subheader("Rehearsal tools")
+        confirm_reset = st.checkbox("Yes, delete all orders, reviews, and log entries")
+        if st.button("Reset demo data", disabled=not confirm_reset):
+            store.reset_all(conn)
+            st.session_state.pop("last_message", None)
+            st.session_state.pop("last_result", None)
+            st.session_state.pop("tokens_by_message", None)
+            st.rerun()
+
     left, right = st.columns(2)
 
     with left:

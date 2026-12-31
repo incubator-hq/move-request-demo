@@ -130,6 +130,14 @@ def log_step(conn: sqlite3.Connection, message_id: str, step: str, detail: str =
     conn.commit()
 
 
+def reset_all(conn: sqlite3.Connection) -> None:
+    conn.execute("DELETE FROM log")
+    conn.execute("DELETE FROM reviews")
+    conn.execute("DELETE FROM orders")
+    conn.execute("DELETE FROM messages")
+    conn.commit()
+
+
 def list_orders(conn: sqlite3.Connection) -> list[dict]:
     rows = conn.execute(
         "SELECT id, message_id, vehicle_id, pickup, delivery, move_date, contact, created_at "
