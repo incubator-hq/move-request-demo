@@ -115,15 +115,35 @@ def render_result(message: dict, result: dict) -> None:
                     st.caption(f"Drafted question for the sender: \"{question}\"")
 
 
+def render_header() -> None:
+    st.markdown(
+        """
+        <div style="background-color:#1C2B33; padding: 1.1rem 1.5rem; border-radius: 8px;
+                    margin-bottom: 1.2rem; display:flex; align-items:center; gap:0.6rem;">
+            <span style="font-size:1.8rem;">&#128667;</span>
+            <div>
+                <div style="color:#FFFFFF; font-size:1.35rem; font-weight:700; line-height:1.2;">
+                    Move Request to Order
+                </div>
+                <div style="color:#C9611A; font-size:0.85rem; font-weight:600; letter-spacing:0.04em;">
+                    VEHICLE LOGISTICS OPERATIONS DEMO
+                </div>
+            </div>
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
+
+
 def main():
-    st.set_page_config(page_title="Move Request to Order: Demo", layout="wide")
-    st.title("Move Request to Order: Demo")
+    st.set_page_config(page_title="Move Request to Order: Demo", page_icon="\U0001F69A", layout="wide")
+    render_header()
 
     conn = get_connection()
     test_messages = load_test_messages()
 
     with st.sidebar:
-        st.subheader("Rehearsal tools")
+        st.subheader("\U0001F6E0 Rehearsal tools")
         confirm_reset = st.checkbox("Yes, delete all orders, reviews, and log entries")
         if st.button("Reset demo data", disabled=not confirm_reset):
             store.reset_all(conn)
@@ -137,7 +157,7 @@ def main():
     left, right = st.columns(2)
 
     with left:
-        st.subheader("Message")
+        st.subheader("\U0001F4E8 Message")
 
         options = ["(type your own)"] + [f"{m['id']} - {m['tests']}" for m in test_messages]
         selected = st.selectbox("Pick a test message, or write your own", options)
@@ -155,7 +175,7 @@ def main():
         process_clicked = st.button("Process", type="primary")
 
     with right:
-        st.subheader("Result")
+        st.subheader("\U0001F9FE Result")
 
         if process_clicked:
             if chosen is not None:
@@ -186,7 +206,7 @@ def main():
         else:
             st.caption("Nothing processed yet.")
 
-    tab_orders, tab_review, tab_log = st.tabs(["Orders", "Review", "Log"])
+    tab_orders, tab_review, tab_log = st.tabs(["\U0001F4E6 Orders", "\U0001F50D Review", "\U0001F4CB Log"])
 
     with tab_orders:
         orders = store.list_orders(conn)
