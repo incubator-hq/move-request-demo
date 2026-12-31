@@ -14,7 +14,9 @@ import streamlit as st
 
 import llm
 import store
+from checks import check_move
 from pipeline import ModelUnavailableError, process
+from schema import Move
 
 DB_PATH = Path(__file__).parent / "demo.db"
 TEST_MESSAGES_PATH = Path(__file__).parent / "data" / "test_messages.json"
@@ -207,8 +209,29 @@ def main():
 
                 approve_col, reject_col = st.columns(2)
                 if approve_col.button("Fix and approve", key=f"approve_{review['id']}"):
-                    store.approve_review(conn, review["id"], vehicle_id, pickup, delivery, move_date, contact)
-                    st.rerun()
+                    try:
+                        candidate = Move(
+                            vehicle_id=vehicle_id or None,
+                            pickup=pickup or None,
+                            delivery=delivery or None,
+                            move_date=move_date or None,
+                            date_text=review["date_text"],
+                            contact=contact or None,
+                        )
+                    except ValueError as error:
+                        st.error(f"That is not valid yet: {error}")
+                        candidate = None
+
+                    if candidate is not None:
+                        received_at = datetime.fromisoformat(store.get_message_received_at(conn, review["message_id"]))
+                        existing_vehicle_ids = store.get_existing_vehicle_ids(conn)
+                        codes = check_move(candidate, received_at, existing_vehicle_ids)
+                        if codes:
+                            reasons = ", ".join(REASON_TEXT.get(c, c) for c in codes)
+                            st.error(f"Still not valid, so not approved: {reasons}")
+                        else:
+                            store.approve_review(conn, review["id"], vehicle_id, pickup, delivery, move_date, contact)
+                            st.rerun()
                 if reject_col.button("Reject", key=f"reject_{review['id']}"):
                     store.reject_review(conn, review["id"])
                     st.rerun()
@@ -218,7 +241,8 @@ def main():
         log_rows = store.list_log(conn)
         tokens_by_message = st.session_state.get("tokens_by_message", {})
         for row in log_rows:
-            row["tokens"] = tokens_by_message.get(row["message_id"], "")
+            tokens = tokens_by_message.get(row["message_id"])
+            row["tokens"] = str(tokens) if tokens is not None else ""
         if log_rows:
             st.dataframe(log_rows, width="stretch", hide_index=True)
         else:

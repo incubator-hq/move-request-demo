@@ -66,6 +66,11 @@ def message_already_processed(conn: sqlite3.Connection, message_id: str) -> bool
     return row is not None
 
 
+def get_message_received_at(conn: sqlite3.Connection, message_id: str) -> str:
+    row = conn.execute("SELECT received_at FROM messages WHERE id = ?", (message_id,)).fetchone()
+    return row[0] if row else None
+
+
 def save_message(conn: sqlite3.Connection, message: dict) -> None:
     conn.execute(
         "INSERT INTO messages (id, received_at, channel, sender, text) VALUES (?, ?, ?, ?, ?)",
