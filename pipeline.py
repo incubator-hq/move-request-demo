@@ -12,6 +12,8 @@ import store
 from checks import check_message
 from schema import Move
 
+MAX_MOVES_PER_MESSAGE = 20
+
 
 class ModelFormatError(Exception):
     """The model's output does not fit the expected format."""
@@ -70,11 +72,12 @@ def process(conn: sqlite3.Connection, message: dict, filter_fn, extract_fn) -> d
         store.log_step(conn, message_id, "decide", "no moves found in the message, nothing created")
         return {"status": "processed", "summary_en": extracted.summary_en, "results": []}
 
+    moves = extracted.moves[:MAX_MOVES_PER_MESSAGE]
     existing_vehicle_ids = store.get_existing_vehicle_ids(conn)
-    codes_per_move = check_message(extracted.intent, extracted.moves, received_at, existing_vehicle_ids)
+    codes_per_move = check_message(extracted.intent, moves, received_at, existing_vehicle_ids)
 
     results = []
-    for move, codes in zip(extracted.moves, codes_per_move):
+    for move, codes in zip(moves, codes_per_move):
         if not codes:
             order_id = store.save_order(conn, message_id, move)
             store.log_step(conn, message_id, "decide", f"order created: {order_id}")

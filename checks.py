@@ -20,6 +20,8 @@ PLATE_LETTERS = "BCDFGHJKLMNPRSTVWXYZ"
 PLATE_RE = re.compile(rf"^\d{{4}}[{PLATE_LETTERS}]{{3}}$")
 VIN_RE = re.compile(r"^[A-HJ-NPR-Z0-9]{17}$")
 
+MAX_DAYS_AHEAD = 60
+
 
 def _load_sites():
     sites = json.loads(SITES_PATH.read_text(encoding="utf-8"))
@@ -87,6 +89,8 @@ def check_move(move: Move, received_at: datetime, existing_vehicle_ids: set[str]
         move_date = date.fromisoformat(move.move_date)
         if move_date < today:
             codes.append("date_in_past")
+        if (move_date - date.today()).days > MAX_DAYS_AHEAD:
+            codes.append("date_too_far")
         if received_at.time() < time(5, 0) and move.date_text and _is_relative_date(move.date_text):
             codes.append("ambiguous_date")
 

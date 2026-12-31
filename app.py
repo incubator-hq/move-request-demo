@@ -30,6 +30,7 @@ REASON_TEXT = {
     "unknown_site": "The pickup or delivery location is not one of our known sites.",
     "same_site": "Pickup and delivery are the same place.",
     "date_in_past": "The date given has already passed.",
+    "date_too_far": "The date is more than 60 days after the message arrived.",
     "ambiguous_date": "The message arrived just after midnight and uses a relative date, so the exact day is unclear.",
     "possible_duplicate": "This vehicle already has an open order.",
     "change_to_existing_order": "This looks like a change to an order that already exists. Changes are never applied automatically.",
@@ -46,6 +47,7 @@ DRAFT_QUESTIONS = {
     "unknown_site": "We do not recognize one of the locations you mentioned. Could you confirm it?",
     "same_site": "Pickup and delivery look like the same place. Could you confirm?",
     "date_in_past": "The date you gave has already passed. Could you confirm the date?",
+    "date_too_far": "The date you gave is more than 60 days away. Could you confirm it?",
     "ambiguous_date": "Could you confirm the exact date? It was not clear from your message.",
     "possible_duplicate": "This vehicle already has an order. Is this meant to be a new, separate request?",
 }
